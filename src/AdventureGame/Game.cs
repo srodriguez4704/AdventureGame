@@ -184,86 +184,48 @@ public sealed class Game
         if (room.Chest is not null) lines.Add("A Treasure Chest is here.");
         return string.Join(Environment.NewLine, lines);
     }
-    public string Execute(string input)
+    public string Execute(string input) => CommandDispatcher.Execute(this, input);
+    internal void End() => Finished = true;
+
+    internal string Take(string name)
     {
-        var words = input.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return "Enter a command.";
-        var command = words[0].ToUpperInvariant();
-        if (command == "QUIT" && words.Length == 1) { Finished = true; return "You leave the dungeon. Goodbye."; }
-        if (Finished) return "This adventure has ended.";
-        bool noArgument = command is "LOOK" or "INVENTORY";
-        bool oneArgument = command is "GO" or "TAKE" or "DROP" or "OPEN" or "INTERACT";
-        if (noArgument && words.Length != 1) return $"Usage: {command}";
-        if (oneArgument && words.Length < 2) return $"Usage: {command} <name or direction>";
-        if (command == "QUIT" && words.Length != 1) return "Usage: QUIT";
-        if (command == "USE" && words.Length < 2) return "Usage: USE <item> [ON <target>]";
-        if (command is not ("LOOK" or "GO" or "TAKE" or "DROP" or "INVENTORY" or "USE" or "OPEN" or "INTERACT"))
-            return "Unknown command.";
-        string argument = words.Length > 1 ? string.Join(' ', words.Skip(1)) : "";
-        string? target = null;
-        if (command == "USE")
-        {
-            int onIndex = Array.FindIndex(words, 2, w => Same(w, "ON"));
-            if (onIndex >= 0)
-            {
-                if (words.Skip(onIndex + 1).Any(w => Same(w, "ON"))) return "Usage: USE <item> [ON <target>]";
-                if (onIndex == 1 || onIndex == words.Length - 1) return "Usage: USE <item> ON <target>";
-                argument = string.Join(' ', words.Skip(1).Take(onIndex - 1));
-                target = string.Join(' ', words.Skip(onIndex + 1));
-            }
-        }
-        if (command == "GO" && words.Length != 2) return "Usage: GO <direction>";
-        bool safeRetreat = command == "GO" && Same(argument, Player.ReturnDirection ?? "");
-        bool lampRestart = command == "USE" && target is null &&
-            Same(argument, "Lamp") && Player.FindItem("Lamp") is Lamp { IsOn: false };
-        if (!IsLit && !safeRetreat && !lampRestart)
-        {
-            Player.Health = Health.Defeated;
-            Finished = true;
-            return $"A Grue finds you in the darkness as you attempt {command}. Game over.";
-        }
-        switch (command)
-        {
-            case "LOOK": return Look();
-            case "INVENTORY":
-                return "Inventory: " + (Player.Inventory.Count == 0 ? "(empty)" : string.Join(", ", Player.Inventory.Select(i => i.Name)));
-            case "GO": return Move(argument);
-            case "TAKE":
-            {
-                var item = Player.Room.Items.FirstOrDefault(i => Same(i.Name, argument));
-                if (item is null) return $"There is no {argument} here.";
-                Player.Room.Items.Remove(item);
-                Player.Inventory.Add(item);
-                if (Won) { Finished = true; return "You take the Treasure. Victory!"; }
-                return $"You take the {item.Name}.";
-            }
-            case "DROP":
-            {
-                var item = Player.FindItem(argument);
-                if (item is null) return $"You are not carrying {argument}.";
-                Player.Inventory.Remove(item); Player.Room.Items.Add(item);
-                return $"You drop the {item.Name}.";
-            }
-            case "USE":
-            {
-                var item = Player.FindItem(argument);
-                return item is null ? $"You are not carrying {argument}." : item.Use(this, target);
-            }
-            case "OPEN":
-            {
-                if (Player.Room.Door is not null && Same(argument, Player.Room.Door.Name))
-                    return Player.Room.Door.Open(Player);
-                if (Player.Room.Chest is not null && Same(argument, Player.Room.Chest.Name))
-                    return Player.Room.Chest.Open(Player);
-                return $"There is no {argument} to open here.";
-            }
-            case "INTERACT":
-                return Player.Room.Lever is not null && Same(argument, Player.Room.Lever.Name)
-                    ? Player.Room.Lever.Activate() : $"There is no {argument} to interact with here.";
-            default: return "Unknown command.";
-        }
+        var item = Player.Room.Items.FirstOrDefault(i => Same(i.Name, name));
+        if (item is null) return $"There is no {name} here.";
+        Player.Room.Items.Remove(item);
+        Player.Inventory.Add(item);
+        if (Won) { Finished = true; return "You take the Treasure. Victory!"; }
+        return $"You take the {item.Name}.";
     }
-    private string Move(string direction)
+
+    internal string Drop(string name)
+    {
+        var item = Player.FindItem(name);
+        if (item is null) return $"You are not carrying {name}.";
+        Player.Inventory.Remove(item);
+        Player.Room.Items.Add(item);
+        return $"You drop the {item.Name}.";
+    }
+
+    internal string Use(string name, string? target)
+    {
+        var item = Player.FindItem(name);
+        return item is null ? $"You are not carrying {name}." : item.Use(this, target);
+    }
+
+    internal string Open(string name)
+    {
+        if (Player.Room.Door is not null && Same(name, Player.Room.Door.Name))
+            return Player.Room.Door.Open(Player);
+        if (Player.Room.Chest is not null && Same(name, Player.Room.Chest.Name))
+            return Player.Room.Chest.Open(Player);
+        return $"There is no {name} to open here.";
+    }
+
+    internal string Interact(string name) =>
+        Player.Room.Lever is not null && Same(name, Player.Room.Lever.Name)
+            ? Player.Room.Lever.Activate() : $"There is no {name} to interact with here.";
+
+    internal string Move(string direction)
     {
         var room = Player.Room;
         if (!new[] { "NORTH", "SOUTH", "EAST", "WEST" }.Contains(direction.ToUpperInvariant())) return "Unknown direction. Use NORTH, SOUTH, EAST, or WEST.";

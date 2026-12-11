@@ -12,6 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../AdventureGame/AdventureGame.csproj" />
+    <ProjectReference Include="../../src/AdventureGame/AdventureGame.csproj" />
   </ItemGroup>
 </Project>

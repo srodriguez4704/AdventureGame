@@ -160,9 +160,11 @@ public sealed class Game
         storage.Items.Add(new Weapon());
         workshop.Items.Add(new Potion());
         workshop.Connect("EAST", innerHall);
-        var hallDoor = new Door("Hall Door", null);
-        workshop.Door = hallDoor; workshop.DoorDirection = "EAST";
-        innerHall.Door = hallDoor; innerHall.DoorDirection = "WEST";
+        var supplyCloset = new Room("Supply Closet", "A small room containing spare equipment.");
+        storage.Connect("SOUTH", supplyCloset);
+        var sideDoor = new Door("Wooden Door", null);
+        storage.Door = sideDoor; storage.DoorDirection = "SOUTH";
+        supplyCloset.Door = sideDoor; supplyCloset.DoorDirection = "NORTH";
         workshop.Goblin = true; workshop.GuardedDirection = "EAST";
         var chestKey = new Item("Chest Key", "A key engraved with a treasure symbol.");
         innerHall.Items.Add(chestKey);

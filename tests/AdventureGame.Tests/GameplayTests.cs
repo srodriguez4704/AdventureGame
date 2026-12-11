@@ -31,7 +31,6 @@ public class GameplayTests
     private static void ReachInnerHall(Game g)
     {
         ReachWorkshop(g);
-        g.Execute("TAKE WEAPON");
         g.Execute("GO EAST"); // Wounded by goblin, location does not change.
         g.Execute("USE WEAPON ON GOBLIN");
         g.Execute("OPEN HALL DOOR");
@@ -179,7 +178,6 @@ public class GameplayTests
     {
         var g = new Game();
         ReachWorkshop(g);
-        g.Execute("TAKE WEAPON");
         Assert.Contains("wounds", g.Execute("GO EAST"));
         Assert.Equal(Health.Wounded, g.Player.Health);
         Assert.Equal("Workshop", g.Player.Room.Name);

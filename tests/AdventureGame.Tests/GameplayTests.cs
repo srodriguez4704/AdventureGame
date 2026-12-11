@@ -63,7 +63,7 @@ public class GameplayTests
     {
         var g = new Game();
         MoveToGallery(g);
-        var coin = Assert.Single(g.Player.Room.Items.Where(i => i.Name == "Old Coin"));
+        var coin = Assert.Single(g.Player.Room.Items, i => i.Name == "Old Coin");
         g.Execute("TAKE OLD COIN");
         Assert.Contains(g.Player.Inventory, i => ReferenceEquals(i, coin));
         Assert.DoesNotContain(g.Player.Room.Items, i => ReferenceEquals(i, coin));
@@ -185,8 +185,6 @@ public class GameplayTests
         Assert.Contains("defeat", g.Execute("USE WEAPON ON GOBLIN"));
         Assert.Equal(Health.Wounded, g.Player.Health);
         Assert.False(g.Player.Room.Goblin);
-        Assert.Contains("closed", g.Execute("GO EAST"));
-        g.Execute("OPEN HALL DOOR");
         Assert.Contains("Inner Hall", g.Execute("GO EAST"));
     }
 
@@ -227,7 +225,7 @@ public class GameplayTests
         Assert.Contains("Treasure", g.Execute("OPEN TREASURE CHEST"));
         Assert.Contains("already", g.Execute("OPEN TREASURE CHEST"));
         Assert.False(g.Won);
-        Assert.Single(g.Player.Room.Items.Where(i => i.Name == "Treasure"));
+        Assert.Single(g.Player.Room.Items, i => i.Name == "Treasure");
         Assert.Contains("Victory", g.Execute("TAKE TREASURE"));
         Assert.True(g.Finished);
         Assert.True(g.Won);

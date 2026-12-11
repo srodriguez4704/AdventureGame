@@ -21,6 +21,7 @@ public class GameplayTests
         g.Execute("GO SOUTH");
         Assert.Contains("open", g.Execute("OPEN IRON DOOR"), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Storage", g.Execute("GO EAST"));
+        Assert.Contains("take", g.Execute("TAKE WEAPON"), StringComparison.OrdinalIgnoreCase);
     }
     private static void ReachWorkshop(Game g)
     {

@@ -41,7 +41,7 @@ Commands ignore letter case. Multiword item/object names are supported.
 
 ## Gameplay notes
 
-The player starts at Entrance. Gallery contains a Lamp and collectible objects. Archive is dark and has an Iron Key for the locked Iron Door. Storage contains the Lever and Weapon. Workshop contains a Goblin guarding the route to Inner Hall and a Potion. A closed, unlocked Hall Door is also on the final route. Inner Hall contains the Chest Key and a locked Treasure Chest holding the Treasure. Victory occurs only when the Treasure is **taken**, not merely when the chest is opened.
+The player starts at Entrance. Gallery contains a Lamp and collectible objects. Archive is dark and has an Iron Key for the locked Iron Door. Storage contains the Lever and Weapon. Workshop contains a Goblin guarding the route to Inner Hall and a Potion. An optional, unlocked Wooden Door leads from Storage to a Supply Closet. Inner Hall contains the Chest Key and a locked Treasure Chest holding the Treasure. Victory occurs only when the Treasure is **taken**, not merely when the chest is opened.
 
 A room with no light is dangerous: a well-formed gameplay attempt invokes the Grue hazard even if the requested action would otherwise fail. Returning along the actual entry route and turning on a carried, switched-off Lamp are safe exceptions. `QUIT` is safe too.
 

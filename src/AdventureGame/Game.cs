@@ -51,8 +51,7 @@ public sealed class Room
     public bool NaturallyLit { get; }
     public Dictionary<string, Room> Exits { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<Item> Items { get; } = new();
-    public Door? Door { get; set; }
-    public string? DoorDirection { get; set; }
+    public Dictionary<string, Door> Doors { get; } = new(StringComparer.OrdinalIgnoreCase);
     public bool Goblin { get; set; }
     public string? GuardedDirection { get; set; }
     public Lever? Lever { get; set; }
@@ -154,8 +153,8 @@ public sealed class Game
         gallery.Items.Add(new Item("Copper Ring", "A plain copper ring."));
         archive.Items.Add(new Item("Brass Token", "An old brass token."));
         var ironDoor = new Door("Iron Door", ironKey);
-        gallery.Door = ironDoor; gallery.DoorDirection = "EAST";
-        storage.Door = ironDoor; storage.DoorDirection = "WEST";
+        gallery.Doors.Add("EAST", ironDoor);
+        storage.Doors.Add("WEST", ironDoor);
         storage.Lever = new Lever(storage, workshop);
         storage.Items.Add(new Weapon());
         workshop.Items.Add(new Potion());
@@ -163,8 +162,8 @@ public sealed class Game
         var supplyCloset = new Room("Supply Closet", "A small room containing spare equipment.");
         storage.Connect("SOUTH", supplyCloset);
         var sideDoor = new Door("Wooden Door", null);
-        storage.Door = sideDoor; storage.DoorDirection = "SOUTH";
-        supplyCloset.Door = sideDoor; supplyCloset.DoorDirection = "NORTH";
+        storage.Doors.Add("SOUTH", sideDoor);
+        supplyCloset.Doors.Add("NORTH", sideDoor);
         workshop.Goblin = true; workshop.GuardedDirection = "EAST";
         var chestKey = new Item("Chest Key", "A key engraved with a treasure symbol.");
         innerHall.Items.Add(chestKey);
@@ -180,7 +179,8 @@ public sealed class Game
         foreach (var direction in new[] { "NORTH", "SOUTH", "EAST", "WEST" })
             lines.Add($"  {direction}: {(room.Exits.TryGetValue(direction, out var next) ? next.Name : "(none)")}");
         if (room.Items.Count > 0) lines.Add("Items: " + string.Join(", ", room.Items.Select(i => i.Name)));
-        if (room.Door is not null) lines.Add($"{room.Door.Name}: {(room.Door.IsOpen ? "open" : "closed")}");
+        foreach (var door in room.Doors.Values.Distinct())
+            lines.Add($"{door.Name}: {(door.IsOpen ? "open" : door.Key is null ? "closed" : "locked")}");
         if (room.Lever is not null) lines.Add("A Lever is here.");
         if (room.Goblin) lines.Add("A Goblin is guarding an exit.");
         if (room.Chest is not null) lines.Add("A Treasure Chest is here.");
@@ -216,8 +216,8 @@ public sealed class Game
 
     internal string Open(string name)
     {
-        if (Player.Room.Door is not null && Same(name, Player.Room.Door.Name))
-            return Player.Room.Door.Open(Player);
+        var door = Player.Room.Doors.Values.FirstOrDefault(d => Same(name, d.Name));
+        if (door is not null) return door.Open(Player);
         if (Player.Room.Chest is not null && Same(name, Player.Room.Chest.Name))
             return Player.Room.Chest.Open(Player);
         return $"There is no {name} to open here.";
@@ -232,8 +232,8 @@ public sealed class Game
         var room = Player.Room;
         if (!new[] { "NORTH", "SOUTH", "EAST", "WEST" }.Contains(direction.ToUpperInvariant())) return "Unknown direction. Use NORTH, SOUTH, EAST, or WEST.";
         if (!room.Exits.TryGetValue(direction, out var next)) return $"There is no exit {direction} from {room.Name}.";
-        if (room.Door is not null && Same(room.DoorDirection ?? "", direction) && !room.Door.IsOpen)
-            return $"The {room.Door.Name} is closed.";
+        if (room.Doors.TryGetValue(direction, out var door) && !door.IsOpen)
+            return $"The {door.Name} is closed.";
         if (room.Goblin && Same(room.GuardedDirection ?? "", direction))
         {
             if (Player.Health == Health.Wounded)

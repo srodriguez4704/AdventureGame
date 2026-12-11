@@ -148,7 +148,7 @@ public sealed class Game
         gallery.Connect("NORTH", archive);
         gallery.Connect("EAST", storage);
         var ironKey = new Item("Iron Key", "An iron key.");
-        gallery.Items.Add(ironKey);
+        archive.Items.Add(ironKey);
         gallery.Items.Add(new Lamp());
         gallery.Items.Add(new Item("Old Coin", "A tarnished old coin."));
         gallery.Items.Add(new Item("Copper Ring", "A plain copper ring."));
@@ -160,6 +160,9 @@ public sealed class Game
         storage.Items.Add(new Weapon());
         workshop.Items.Add(new Potion());
         workshop.Connect("EAST", innerHall);
+        var hallDoor = new Door("Hall Door", null);
+        workshop.Door = hallDoor; workshop.DoorDirection = "EAST";
+        innerHall.Door = hallDoor; innerHall.DoorDirection = "WEST";
         workshop.Goblin = true; workshop.GuardedDirection = "EAST";
         var chestKey = new Item("Chest Key", "A key engraved with a treasure symbol.");
         innerHall.Items.Add(chestKey);
@@ -192,6 +195,7 @@ public sealed class Game
         bool oneArgument = command is "GO" or "TAKE" or "DROP" or "OPEN" or "INTERACT";
         if (noArgument && words.Length != 1) return $"Usage: {command}";
         if (oneArgument && words.Length < 2) return $"Usage: {command} <name or direction>";
+        if (command == "QUIT" && words.Length != 1) return "Usage: QUIT";
         if (command == "USE" && words.Length < 2) return "Usage: USE <item> [ON <target>]";
         if (command is not ("LOOK" or "GO" or "TAKE" or "DROP" or "INVENTORY" or "USE" or "OPEN" or "INTERACT"))
             return "Unknown command.";
@@ -202,13 +206,13 @@ public sealed class Game
             int onIndex = Array.FindIndex(words, 2, w => Same(w, "ON"));
             if (onIndex >= 0)
             {
+                if (words.Skip(onIndex + 1).Any(w => Same(w, "ON"))) return "Usage: USE <item> [ON <target>]";
                 if (onIndex == 1 || onIndex == words.Length - 1) return "Usage: USE <item> ON <target>";
                 argument = string.Join(' ', words.Skip(1).Take(onIndex - 1));
                 target = string.Join(' ', words.Skip(onIndex + 1));
             }
         }
-        if (command == "GO" && !new[] { "NORTH", "SOUTH", "EAST", "WEST" }.Contains(argument.ToUpperInvariant()))
-            return "Unknown direction. Use NORTH, SOUTH, EAST, or WEST.";
+        if (command == "GO" && words.Length != 2) return "Usage: GO <direction>";
         bool safeRetreat = command == "GO" && Same(argument, Player.ReturnDirection ?? "");
         bool lampRestart = command == "USE" && target is null &&
             Same(argument, "Lamp") && Player.FindItem("Lamp") is Lamp { IsOn: false };
@@ -262,6 +266,7 @@ public sealed class Game
     private string Move(string direction)
     {
         var room = Player.Room;
+        if (!new[] { "NORTH", "SOUTH", "EAST", "WEST" }.Contains(direction.ToUpperInvariant())) return "Unknown direction. Use NORTH, SOUTH, EAST, or WEST.";
         if (!room.Exits.TryGetValue(direction, out var next)) return $"There is no exit {direction} from {room.Name}.";
         if (room.Door is not null && Same(room.DoorDirection ?? "", direction) && !room.Door.IsOpen)
             return $"The {room.Door.Name} is closed.";
